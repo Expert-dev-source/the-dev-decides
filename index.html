@@ -86,6 +86,7 @@ h2.screen-title{font-family:"Archivo Black",sans-serif;font-size:26px;margin:2px
 .level-btn{min-height:64px;border-radius:14px;border:2px solid #4a2bb0;background:#1a0d45;color:var(--paper);font-weight:900;font-size:20px;padding:6px 2px}
 .level-btn small{display:block;font-size:9px;color:var(--faded);letter-spacing:.04em;margin-top:3px;line-height:1.25}
 .level-btn.cleared{border-color:var(--green);color:var(--green)}
+.level-btn.locked{opacity:.45;border-style:dashed}
 .pref-row{display:flex;gap:10px;margin:12px 0}
 .pref-btn{flex:1;min-height:50px;border-radius:14px;border:2px solid #4a2bb0;background:#14083a;color:var(--faded);font-weight:900;font-size:14px;padding:8px}
 .pref-btn[aria-pressed="true"]{color:#fff;border-color:var(--cyan);background:#0c3550}
@@ -998,7 +999,7 @@ function levelShape(n){
  const d=n-1;
  return{
   n,
-  width:Math.round(6400+d*1100+Math.min(7000,d*d*11)),
+  width:Math.min(70000,Math.round(6400+d*1100+Math.min(7000,d*d*11))),
     actCount:Math.min(9,2+Math.floor(d/3)),
   splitCount:Math.min(4,1+Math.floor(d/4)),
   floors:3+Math.min(3,Math.floor(d/2)),
@@ -1006,7 +1007,7 @@ function levelShape(n){
   speed:clamp(1+d*.09,1,2.3),
   gapMax:clamp(165+d*11,165,252),
   gapChance:clamp(.36+d*.02,.36,.58),
-  spikeW:clamp(82+d*7,82,145),
+  spikeW:clamp(82+d*5,82,118),
   delayedTime:clamp(.4-d*.02,.2,.4),
   vanishCycle:clamp(3.3-d*.09,2.0,3.3),
   slamInterval:clamp(5.2-d*.32,1.85,5.2),
@@ -1083,14 +1084,14 @@ function buildLevel(n,seed,shuffle){
    L.plats.push({x:fx,y:fy,w:fw,h:22,type:baseType,phase:0,dir});
    return{x:fx,w:fw};
   }
-  const cw=clamp(seg.width,88,fw-216),mainW=fw-cw;
+  const cw=clamp(seg.width,54,Math.min(76,fw-216)),mainW=fw-cw;
   const segX=seg.side>0?fx+mainW:fx,mainX=seg.side>0?fx:fx+cw;
   L.plats.push({x:mainX,y:fy,w:mainW,h:22,type:baseType,phase:0,dir});
   const sp={x:segX,y:fy,w:cw,h:22,type:seg.type,phase:seededRand(0,P.vanishCycle),dir};
   if(seg.type==="mover"){
-   sp.dx=seg.side>0?-seededRand(38,86):seededRand(38,86);
-   sp.dy=chance(.35)?seededRand(-30,30):0;
-   sp.period=seededRand(2.4,3.6)/P.speed;sp.phase=seededRand(0,6.28);
+   sp.dx=seg.side>0?-seededRand(22,48):seededRand(22,48);
+   sp.dy=chance(.35)?seededRand(-20,20):0;
+   sp.period=seededRand(2.6,3.8)/Math.min(P.speed,1.5);sp.phase=seededRand(0,6.28);
   }
   L.plats.push(sp);
   seg.x=segX;seg.w=cw;
@@ -1100,29 +1101,31 @@ function buildLevel(n,seed,shuffle){
   let p=clamp(.32+(n-1)*.035,.32,.7);
   if(i===0||i===F-1)p*=.5;
   if(!chance(p))return null;
-  if(n>=5&&i>0&&i<F-1&&chance(.1))
-   return{whole:true,type:chance(.5)?"vanish":"collapse",side:travSide,width:0};
   const roll=levelRng();let type="collapse";
   if(roll<.34)type="collapse";
   else if(roll<.58)type=n>=2?"vanish":"collapse";
   else if(roll<.76)type="mover";
   else if(roll<.9)type=n>=3?"fake":"collapse";
   else type=n>=4?"invisible":"mover";
-  return{type,side:chance(.78)?travSide:-travSide,width:seededRand(96,174)};
+  return{type,side:chance(.78)?travSide:-travSide,width:seededRand(58,92)};
  };
   const addFloorHazard=(fx,fy,fw,landSide,travSide,seg,riseAbove)=>{
   const p=clamp(.28+(n-1)*.04,.28,.66);
   if(!chance(p))return null;
   if(seg&&seg.whole)return null;
+  if(riseAbove<104)return null;
   const roll=levelRng();let type="spikes";
   if(roll<.36)type="spikes";
   else if(roll<.56)type="hidden";
   else if(roll<.74)type="delayed";
-  else if(roll<.92)type="saw";
-  else type=n>=6&&riseAbove>=128?"laser":"spikes";
-  const w=type==="saw"?56:type==="laser"?12:type==="hidden"?84:seededRand(68,112);
+  else if(roll<.92)type="spikes";
+  else type=n>=6&&riseAbove>=132?"laser":"spikes";
+  const capW=clamp((riseAbove-68)*.92,28,72)*(L.biome.id==="ice"?.82:L.biome.id==="jungle"?.9:1);
+  const w=type==="saw"?56:type==="laser"?12
+   :type==="hidden"?Math.round(clamp(capW,34,68))
+   :seededRand(Math.min(52,capW),capW);
   let lo=fx+(landSide<0?136:52),hi=fx+fw-w-(landSide>0?136:52);
-  if(travSide>0)hi=Math.min(hi,fx+fw-76-w);else lo=Math.max(lo,fx+76);
+  if(travSide>0)hi=Math.min(hi,fx+fw-112-w);else lo=Math.max(lo,fx+112);
   if(seg&&seg.x!==undefined){
    if(seg.side>0)hi=Math.min(hi,seg.x-26-w);
    else lo=Math.max(lo,seg.x+seg.w+26);
@@ -1130,15 +1133,15 @@ function buildLevel(n,seed,shuffle){
   if(hi<lo)return null;
   const hx=seededRand(lo,hi);
   if(type==="spikes")L.spikes.push({x:hx,y:fy-22,w,h:22});
-  else if(type==="hidden")L.hidden.push({x:hx,w:84,y:fy,state:0,timer:0});
+  else if(type==="hidden")L.hidden.push({x:hx,w,y:fy,state:0,timer:0});
   else if(type==="delayed")L.delayed.push({x:hx,w,y:fy,state:0,timer:0});
   else if(type==="laser")L.lasers.push({x:hx+6,y:fy-riseAbove+26,len:riseAbove-58,
-   period:seededRand(2.7,3.5)/P.speed,phase:seededRand(0,3)});
+   period:seededRand(2.9,3.7)/Math.min(P.speed,1.5),phase:seededRand(0,3)});
   else{
-   const dx=chance(.25)?0:seededRand(24,72);
-   const dy=dx===0?seededRand(18,44):(chance(.3)?seededRand(-26,26):0);
-   L.saws.push({x:hx+28,y:fy-44,r:seededRand(20,28),dx,dy,
-    period:seededRand(2.1,2.9)/P.speed,phase:seededRand(0,6.28)});
+   const dx=seededRand(28,58);
+   const dy=seededRand(16,30);
+   L.saws.push({x:hx+28,y:fy-44,r:seededRand(20,24),dx,dy,
+    period:seededRand(2.5,3.3)/Math.min(P.speed,1.45),phase:seededRand(0,6.28)});
   }
   return{type,x:hx,w};
  };
@@ -1187,7 +1190,7 @@ function buildLevel(n,seed,shuffle){
    const seg=rollSeg(i,F,travSide);
    const main=addFloor(fx,fy,fw,1,seg);
    const meta={x:fx,y:fy,w:fw,openingLeft,openX:openingLeft?baseX:baseX+CW-openW,
-    openW,mainX:main.x,mainW:main.w,segType:seg?seg.type:null,segWhole:!!(seg&&seg.whole)};
+    openW,mainX:main.x,mainW:main.w,segType:seg?seg.type:null,segWhole:!!(seg&&seg.whole),segW:Math.round(fw-main.w)};
    climbFloors.push(meta);
    const hazard=addFloorHazard(fx,fy,fw,landSide,travSide,seg,i<F-1?rises[i+1]:150);
    addFloorCoins(fx,fy,fw,hazard);
@@ -1197,7 +1200,7 @@ function buildLevel(n,seed,shuffle){
   for(let j=0;j<F;j++){
    const fy=floorYs[F-1-j];
    const openingRight=dropStartRight?j%2===0:j%2===1;
-   const innerX=baseX+CW+34,innerW=DW-34;
+   const innerX=baseX+CW+34,innerW=DW-50;
    const openW=seededRand(114,Math.max(118,Math.min(162,innerW-296)));
    const fx=openingRight?innerX:innerX+openW,fw=innerW-openW;
    const travSide=openingRight?1:-1;
@@ -1205,9 +1208,9 @@ function buildLevel(n,seed,shuffle){
    const seg=rollSeg(j,F,travSide);
    const main=addFloor(fx,fy,fw,-1,seg);
    const meta={x:fx,y:fy,w:fw,openingRight,openX:openingRight?innerX+innerW-openW:innerX,
-    openW,mainX:main.x,mainW:main.w,segType:seg?seg.type:null,segWhole:!!(seg&&seg.whole)};
+    openW,mainX:main.x,mainW:main.w,segType:seg?seg.type:null,segWhole:!!(seg&&seg.whole),segW:Math.round(fw-main.w)};
    dropFloors.push(meta);
-   const hazard=addFloorHazard(fx,fy,fw,landSide,travSide,seg,j<F-1?rises[F-2-j]:150);
+   const hazard=addFloorHazard(fx,fy,fw,landSide,travSide,seg,j===0?150:rises[F-j]);
    addFloorCoins(fx,fy,fw,hazard);
   }
   const lwY=topY-seededRand(80,122),mwY=topY-seededRand(38,58),rwY=topY-seededRand(80,122);
@@ -1231,17 +1234,9 @@ function buildLevel(n,seed,shuffle){
    const v=vineSpots[k],h=seededRand(170,390);
    L.vines.push({x:v.x,y:clamp(v.y,topY-40,430),w:24,h:Math.min(h,548-clamp(v.y,topY-40,430))});
   }
-  if(chance(.82)){
-   const last=dropFloors[F-1];
-   L.pads.push({x:clamp(last.openX+last.openW/2+seededRand(-34,34),baseX+CW+72,baseX+CW+DW-72),y:540});
-  }
   if(chance(.38)){
    const first=climbFloors[0];
    L.pads.push({x:first.openX+first.openW/2+seededRand(-22,22),y:540});
-  }
-  if(n>=2&&chance(.24)){
-   const i=ri(0,F-2),above=climbFloors[i+1];
-   L.pads.push({x:above.openX+above.openW/2+seededRand(-18,18),y:climbFloors[i].y});
   }
   const portalP=clamp(.3+(n-1)*.03,.3,.62)*(idx===0?.55:1);
   if(chance(portalP)){
@@ -1298,7 +1293,7 @@ function buildLevel(n,seed,shuffle){
    topY=540-F*seededRand(120,142);
   }
   const total=540-topY;
-  const rises=fitShares(total,F,70,150);
+  const rises=fitShares(total,F,70,142);
   const floors=[];let fy=topY;
   for(let j=0;j<F;j++){
    const gapRight=j%2===0;
@@ -1310,7 +1305,7 @@ function buildLevel(n,seed,shuffle){
    const main=addFloor(fx,fy,fw,-1,seg);
    const meta={x:fx,y:fy,w:fw,gapRight,openingRight:gapRight,
     openX:gapRight?shaftX+shaftW-openW:shaftX,openW,
-    mainX:main.x,mainW:main.w,segType:seg?seg.type:null,segWhole:!!(seg&&seg.whole)};
+    mainX:main.x,mainW:main.w,segType:seg?seg.type:null,segWhole:!!(seg&&seg.whole),segW:Math.round(fw-main.w)};
    floors.push(meta);
    const hazard=addFloorHazard(fx,fy,fw,landSide,travSide,seg,j>0?rises[j-1]:150);
    addFloorCoins(fx,fy,fw,hazard);
@@ -1365,10 +1360,10 @@ function buildLevel(n,seed,shuffle){
   const count=ri(3,foot<940?4:5);
   const avail=foot-280,gapTotal=avail*seededRand(.18,.28);
   const widths=fitShares(avail-gapTotal,count,90,214);
-  const gaps=fitShares(gapTotal,count-1,44,152);
+  const gaps=fitShares(gapTotal,count-1,44,138);
   const path=[];let px=baseX+140,py=seededRand(398,452);
   for(let i=0;i<count;i++){
-   if(i>0){px+=widths[i-1]+gaps[i-1];py=clamp(py+seededRand(-126,92),252,452)}
+   if(i>0){px+=widths[i-1]+gaps[i-1];py=clamp(py+seededRand(-112,92),252,452)}
    const roll=levelRng();
    const type=roll<.5?"climb":roll<.7?"collapse":roll<.88?"vanish":"mover";
    const pl={x:px,y:py,w:widths[i],h:22,type,phase:seededRand(0,P.vanishCycle),dir:1};
@@ -1536,7 +1531,7 @@ function buildLevel(n,seed,shuffle){
     L.saws.push({x:hx,y:498,r:26,dx:seededRand(55,105),dy:0,
      period:seededRand(2.1,2.7)/P.speed,phase:seededRand(0,6.28)});
    }else{
-    L.lasers.push({x:hx,y:300,len:240,period:seededRand(2.7,3.4)/P.speed,phase:seededRand(0,3)});
+    L.lasers.push({x:hx,y:300,len:240,period:seededRand(2.7,3.4)/Math.min(P.speed,1.6),phase:seededRand(0,3)});
    }
   }
  };
@@ -1628,7 +1623,7 @@ function buildLevel(n,seed,shuffle){
     const roll=levelRng();
     if(roll<.45){if(nearSafe(hx,P.spikeW,155))continue;L.spikes.push({x:hx,y:518,w:P.spikeW,h:22})}
     else if(roll<.75){const w=seededRand(90,118);if(nearSafe(hx,w,155))continue;L.delayed.push({x:hx,w,state:0,timer:0})}
-    else{if(nearSafe(hx-6,12,160))continue;L.lasers.push({x:hx,y:300,len:240,period:seededRand(2.7,3.4)/P.speed,phase:seededRand(0,3)})}
+    else{if(nearSafe(hx-6,12,160))continue;L.lasers.push({x:hx,y:300,len:240,period:seededRand(2.7,3.4)/Math.min(P.speed,1.6),phase:seededRand(0,3)})}
    }
   }
  }
@@ -1654,6 +1649,7 @@ function buildLevel(n,seed,shuffle){
  const clearHazardsAround=(cx,pad)=>{
   L.spikes=L.spikes.filter(sp=>Math.abs(sp.x+sp.w/2-cx)>pad);
   L.delayed=L.delayed.filter(d=>Math.abs(d.x+d.w/2-cx)>pad);
+  L.hidden=L.hidden.filter(h=>Math.abs(h.x+h.w/2-cx)>pad);
   L.lasers=L.lasers.filter(lz=>Math.abs(lz.x-cx)>pad);
   L.saws=L.saws.filter(sw=>Math.abs(sw.x-cx)>pad+Math.abs(sw.dx||0));
   L.bananas=L.bananas.filter(b=>Math.abs(b.x-cx)>pad);
@@ -1694,7 +1690,7 @@ function buildLevel(n,seed,shuffle){
   L.plats.push({x:wallX,y:165,w:40,h:375,type:"wall",phase:0});
   addPortalPair(wallX-205,wallX+225,"#22e6ff","PORTAL");
   L.signs.push({x:wallX-345,text:"WALL. PORTAL. FIGURE IT OUT."});
-  clearHazardsAround(wallX-205,200);clearHazardsAround(wallX+225,200);
+  clearHazardsAround(wallX-205,200);clearHazardsAround(wallX+225,200);clearHazardsAround(wallX,270);
  }
  const sc1=pickGroundX(width*.14,width*.3,240);
  const sc2=sc1!==null?pickGroundX(sc1+1300,Math.min(gate-500,sc1+2300),240):null;
@@ -1804,6 +1800,34 @@ function buildLevel(n,seed,shuffle){
    L.bananas=L.bananas.filter(b=>Math.abs(b.x-spot.x)>170||Math.abs(b.y-spot.y)>90);
   }
  }
+ for(const v of L.vertical.filter(v=>v.kind==="split")){
+  const lowPlat=(hx,hw)=>v.climbFloors.some(f=>f.y>370&&hx+hw>f.x-24&&hx<f.x+f.w+24);
+  L.spikes=L.spikes.filter(sp=>sp.y<=500||!lowPlat(sp.x,sp.w));
+  L.delayed=L.delayed.filter(d=>(d.y||540)<540||!lowPlat(d.x,d.w));
+  L.hidden=L.hidden.filter(h=>(h.y||540)<540||!lowPlat(h.x,h.w));
+ }
+ for(const r of L.reserved){
+  const nearGate=(hx,hw)=>hx+hw>r.x-280&&hx<r.x+40||hx+hw>r.x+r.w-40&&hx<r.x+r.w+190;
+  L.spikes=L.spikes.filter(sp=>sp.y<=500||!nearGate(sp.x,sp.w));
+  L.delayed=L.delayed.filter(d=>(d.y||540)<540||!nearGate(d.x,d.w));
+  L.hidden=L.hidden.filter(h=>(h.y||540)<540||!nearGate(h.x,h.w));
+  L.saws=L.saws.filter(sw=>sw.y<=470||!nearGate(sw.x-Math.abs(sw.dx||0)-sw.r,2*(Math.abs(sw.dx||0)+sw.r)));
+  for(const wp of L.plats.filter(p=>p.type==="wall")){
+  L.hidden=L.hidden.filter(h=>Math.abs(h.x+h.w/2-(wp.x+20))>270);
+  L.spikes=L.spikes.filter(sp=>sp.y<=500||Math.abs(sp.x+sp.w/2-(wp.x+20))>270);
+  L.delayed=L.delayed.filter(d=>(d.y||540)<540||Math.abs(d.x+d.w/2-(wp.x+20))>270);
+ }
+ for(const pd of L.pads.filter(p=>p.y>=540)){
+  L.spikes=L.spikes.filter(sp=>sp.y>500||Math.abs(sp.x+sp.w/2-pd.x)>320);
+  L.hidden=L.hidden.filter(h=>(h.y||540)>=540||Math.abs(h.x+h.w/2-pd.x)>320);
+  L.delayed=L.delayed.filter(d=>(d.y||540)>=540||Math.abs(d.x+d.w/2-pd.x)>320);
+ }
+ L.lasers=L.lasers.filter(lz=>lz.y+lz.len<530||!nearGate(lz.x-6,12));
+ }
+ L.lasers=L.lasers.filter(lz=>lz.y+lz.len<530
+  ||!L.hidden.some(h=>(h.y||540)>=540&&Math.abs(h.x+h.w/2-lz.x)<170)
+  &&!L.delayed.some(d=>(d.y||540)>=540&&Math.abs(d.x+d.w/2-lz.x)<170)
+  &&!L.spikes.some(sp=>sp.y>500&&Math.abs(sp.x+sp.w/2-lz.x)<170));
  L.hazardCount=L.spikes.length+L.delayed.length+L.saws.length+L.lasers.length+L.hidden.length;
  return L;
 }
@@ -1856,6 +1880,8 @@ function levelIsFair(L){
    if(fl.openW<108)issues.push("climb opening too narrow");
    if(fl.w<230)issues.push("climb floor too narrow");
    if(fl.mainW<170)issues.push("climb main span too narrow");
+   if(!fl.segWhole&&fl.segW>80)issues.push("climb trap segment covers safe strip");
+   if(fl.segWhole&&fl.segType!=="vanish")issues.push("whole climb floor cannot collapse");
   }
   for(let i=1;i<v.climbFloors.length;i++){
    const below=v.climbFloors[i-1],above=v.climbFloors[i];
@@ -1885,8 +1911,11 @@ function levelIsFair(L){
   }
   const last=v.dropFloors[v.dropFloors.length-1];
   if(last&&540-last.y>152)issues.push("drop shaft final drop too deep");
-  for(const fl of v.dropFloors)
+  for(const fl of v.dropFloors){
    if(fl.openW<106||fl.w<200)issues.push("drop floor too narrow");
+   if(!fl.segWhole&&fl.segW>80)issues.push("drop trap segment covers safe strip");
+   if(fl.segWhole&&fl.segType!=="vanish")issues.push("whole drop floor cannot collapse");
+  }
  }
  for(const v of L.vertical.filter(v=>v.kind==="split")){
   const path=v.climbFloors;
@@ -2127,7 +2156,7 @@ function stepRunner(dt){
  for(const h of L.hidden){
   const hy=h.y||540;
   if(h.state===0&&runner.dead===0&&pcx>h.x-64&&pcx<h.x+h.w+30&&runner.y+runner.h>hy-80&&runner.y+runner.h<hy+26){
-   h.state=1;h.timer=.17;sounds.click();
+   h.state=1;h.timer=.24;sounds.click();
   }else if(h.state===1){h.timer-=dt;if(h.timer<=0){h.state=2;h.timer=1.5;vibrate(25)}}
   else if(h.state===2){h.timer-=dt;if(h.timer<=0){h.state=3;h.timer=.5}}
   else if(h.state===3){h.timer-=dt;if(h.timer<=0)h.state=0}
@@ -2224,6 +2253,7 @@ function stepRunner(dt){
   if(conveyor&&runner.onGround&&runner.stun<=0)runner.x+=conveyor.dir*205*dt;
   runner.x=clamp(runner.x,0,L.width-runner.w);
   for(const r of sol)if(boxesOverlap(runner,r)){
+   if(runner.y+runner.h<=r.y+2||runner.y>=r.y+r.h-2)continue;
    if(runner.vx>0)runner.x=r.x-runner.w;else if(runner.vx<0)runner.x=r.x+r.w;
    runner.vx=0;
   }
@@ -2980,6 +3010,13 @@ function paintLevelGrid(){
   b.addEventListener("click",()=>{sounds.click();startRun(n)});
   grid.appendChild(b);
  }
+ const frontier=document.createElement("button");
+ frontier.className="level-btn locked";frontier.disabled=true;
+ frontier.textContent=run.highestLevel+1;
+ const fsm=document.createElement("small");
+ fsm.textContent="LOCKED · CLEAR "+run.highestLevel+" FIRST";
+ frontier.appendChild(fsm);grid.appendChild(frontier);
+ grid.scrollTop=grid.scrollHeight;
  byId("bestRunLine").textContent=bestRunText();
 }
 function startRun(level){
