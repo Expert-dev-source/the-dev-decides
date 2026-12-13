@@ -280,6 +280,14 @@ body.hud-editing .pad-btn.pad-dragging{outline-color:var(--gold);box-shadow:0 0 
 #btnHudReset{background:#1a0d45;border:2px solid #4a2bb0;color:var(--paper)}
 #btnHudDone{background:linear-gradient(180deg,#ff6bb0,var(--pink));border:0;color:#fff;box-shadow:0 5px 0 #8f0f4c}
 .hud-editor-btns button:active{transform:translateY(2px)}
+.lordic-credit{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;margin:12px 0 0;padding:10px 6px 2px;border-top:1px solid rgba(139,92,255,.35);color:var(--faded);font-size:12.5px;font-weight:700;line-height:1.5;text-align:center;text-decoration:none;border-radius:0 0 12px 12px}
+.lordic-credit b{color:var(--cyan);font-weight:900}
+.lordic-credit:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){.lordic-credit:hover{color:var(--paper)}.lordic-credit:hover b{text-decoration:underline;text-underline-offset:3px}}
+.lordic-mark{width:24px;height:24px;flex:0 0 auto}
+.lordic-domain{white-space:nowrap}
+.lordic-link{color:var(--cyan);font-weight:900;text-decoration:underline;text-underline-offset:3px;display:inline-block;padding:7px 1px;margin:-7px 0}
+.lordic-link:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:6px}
 @media(max-width:380px){.pad-btn.move-btn{width:calc(clamp(60px,19vw,80px)*var(--pad-scale))}#btnJump{width:calc(clamp(100px,29vw,132px)*var(--pad-scale))}}
 </style>
 </head>
@@ -356,6 +364,9 @@ body.hud-editing .pad-btn.pad-dragging{outline-color:var(--gold);box-shadow:0 0 
                 <span><i style="background:var(--cyan)"></i>SUPER UP, CYAN GLINT = REAL</span>
                 <span><i style="background:var(--pink)"></i>SUPER UP, PINK GLINT = FAKE</span>
               </div></section>
+              <section class="howto-group"><h3><span class="howto-icon">✉</span>FEEDBACK</h3><ul>
+                <li>Try the feedback button on home and tell Lordic what the dev did to you. It is real, powered by <a class="lordic-link" href="https://widgetflow.co" target="_blank" rel="noopener">Widgetflow, lead capture widgets for websites · widgetflow.co ↗</a></li>
+              </ul></section>
             </div>
           </div>
           <div class="home-tools">
@@ -369,6 +380,7 @@ body.hud-editing .pad-btn.pad-dragging{outline-color:var(--gold);box-shadow:0 0 
           <div class="levels-head"><h2>LEVELS REACHED</h2><span>Endless. Only his mood.</span></div>
           <div class="level-grid" id="levelGrid"></div>
           <p class="small-print" id="bestRunLine">No level cleared yet. The dev is undefeated.</p>
+          <a class="lordic-credit" href="https://widgetflow.co" target="_blank" rel="noopener"><svg class="lordic-mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lordicMarkGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lordicMarkGrad)"/><path d="M32 14c-10.49 0-19 7.61-19 17 0 8.28 6.66 15 14.86 15h3.08c2.8 0 4.72-2.92 3.55-5.47-.94-2.05.56-4.39 2.82-4.39h2.08C45.82 36.14 51 31.35 51 25.5 51 19.15 42.49 14 32 14Z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="27" r="2.5" fill="#fff"/><circle cx="32" cy="22" r="2.5" fill="#fff"/><circle cx="41" cy="24" r="2.5" fill="#fff"/><circle cx="22" cy="35" r="2.5" fill="#c4b5fd"/></svg><span>Built by Lordic. Feedback powered by <b>Widgetflow, lead capture widgets for websites</b> <span class="lordic-domain">· widgetflow.co ↗</span></span></a>
         </div>
       </div>
     </section>
@@ -444,6 +456,7 @@ body.hud-editing .pad-btn.pad-dragging{outline-color:var(--gold);box-shadow:0 0 
         <button class="rage-btn" id="btnVerdictNext">CONTINUE</button>
         <button class="rage-btn alt-btn" id="btnAppeal" hidden>USE YOUR ONE APPEAL</button>
         <button class="rage-btn ghost-btn" id="btnShareVerdict">SHARE THIS INJUSTICE</button>
+        <a class="lordic-credit" href="https://widgetflow.co" target="_blank" rel="noopener"><span>Built by Lordic. Feedback powered by <b>Widgetflow, lead capture widgets for websites</b> <span class="lordic-domain">· widgetflow.co ↗</span></span></a>
       </div></div>
     </section>
     <section class="dev-screen" id="screenBook">
@@ -471,6 +484,7 @@ body.hud-editing .pad-btn.pad-dragging{outline-color:var(--gold);box-shadow:0 0 
         <button class="rage-btn" id="btnKeepGoing">CONTINUE ENDLESS</button>
         <button class="rage-btn alt-btn" id="btnShareMilestone">SHARE THIS MILESTONE</button>
         <button class="rage-btn ghost-btn" id="btnMilestoneHome">HOME SCREEN</button>
+        <a class="lordic-credit" href="https://widgetflow.co" target="_blank" rel="noopener"><span>Built by Lordic. Feedback powered by <b>Widgetflow, lead capture widgets for websites</b> <span class="lordic-domain">· widgetflow.co ↗</span></span></a>
       </div></div>
     </section>
   </main>
@@ -3649,7 +3663,7 @@ async function shareGame(kind,btn){
  }else{
   text="THE DEV DECIDES: endless levels, every one longer and harder, and a petty dev who can reject your correct answers at the gate. You can be right and still lose. Think you can beat him?";
  }
- text=scrubText(text);
+ text=scrubText(text).slice(0,520)+" Play: https://the-dev-decides.vercel.app · Feedback powered by Widgetflow, lead capture widgets for websites: widgetflow.co";
  const label=btn.textContent;
  const payload={title:"The Dev Decides",text};
  try{
