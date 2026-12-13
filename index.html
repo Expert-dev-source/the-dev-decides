@@ -713,6 +713,56 @@ freezeAll(TAUNTS);freezeAll(DEATH_TAUNTS);freezeAll(SLAM_TAUNTS);
 freezeAll(BANANA_TAUNTS);freezeAll(RESTART_TAUNTS);freezeAll(BETWEEN_LINES);
 freezeAll(GATE_OPENERS);freezeAll(LEVEL_NAMES);freezeAll(BIOMES);
 freezeAll(TROLL_PORTAL_TAUNTS);freezeAll(BLIND_TAUNTS);
+const devMemoryKey="the-dev-decides:memory:v1";
+const devMemoryLevelCap=1000;
+function rememberDevProgress(){
+ try{
+  window.localStorage.setItem(devMemoryKey,JSON.stringify({
+   v:1,
+   highestLevel:clamp(run.highestLevel,1,devMemoryLevelCap),
+   clearedLevels:[...run.clearedLevels].filter(n=>Number.isInteger(n)&&n>=1&&n<devMemoryLevelCap).sort((a,b)=>a-b),
+   excuseBook:[...run.excuseBook].filter(i=>Number.isInteger(i)&&i>=0&&i<REJECT_EXCUSES.length).sort((a,b)=>a-b),
+   sound:run.sound===true,
+   inverted:run.inverted===true,
+   bestRun:run.bestRun?{level:run.bestRun.level,time:run.bestRun.time,deaths:run.bestRun.deaths}:null
+  }));
+ }catch(e){}
+}
+function recallDevProgress(){
+ let saved=null;
+ try{
+  const raw=window.localStorage.getItem(devMemoryKey);
+  if(raw)saved=JSON.parse(raw);
+ }catch(e){return}
+ if(!saved||typeof saved!=="object"||Array.isArray(saved)||saved.v!==1)return;
+ const cleared=new Set();
+ if(Array.isArray(saved.clearedLevels)){
+  for(const n of saved.clearedLevels.slice(0,devMemoryLevelCap)){
+   if(Number.isInteger(n)&&n>=1&&n<devMemoryLevelCap)cleared.add(n);
+  }
+ }
+ let highest=Number.isInteger(saved.highestLevel)?clamp(saved.highestLevel,1,devMemoryLevelCap):1;
+ for(const n of cleared)highest=Math.max(highest,Math.min(n+1,devMemoryLevelCap));
+ run.highestLevel=highest;
+ run.clearedLevels=cleared;
+ const excuses=new Set();
+ if(Array.isArray(saved.excuseBook)){
+  for(const i of saved.excuseBook.slice(0,REJECT_EXCUSES.length*2)){
+   if(Number.isInteger(i)&&i>=0&&i<REJECT_EXCUSES.length)excuses.add(i);
+  }
+ }
+ run.excuseBook=excuses;
+ if(typeof saved.sound==="boolean")run.sound=saved.sound;
+ if(typeof saved.inverted==="boolean")run.inverted=saved.inverted;
+ const best=saved.bestRun;
+ if(best&&typeof best==="object"&&!Array.isArray(best)&&Number.isInteger(best.level)&&
+  best.level>=5&&best.level%5===0&&best.level<run.highestLevel&&
+  Number.isFinite(best.time)&&best.time>0&&best.time<=360000&&
+  Number.isInteger(best.deaths)&&best.deaths>=0&&best.deaths<=1000000){
+  run.bestRun={level:best.level,time:best.time,deaths:best.deaths};
+ }
+}
+recallDevProgress();
 const sealBox=(()=>{
  const salt=Math.floor(Math.random()*0xffffffff)>>>0;
  let sealed=null;
@@ -1798,7 +1848,9 @@ function levelIsFair(L){
 function loadLevel(n,opts){
  opts=opts||{};
  run.level=n;
+ const highestBefore=run.highestLevel;
  run.highestLevel=Math.max(run.highestLevel,n);
+ if(run.highestLevel!==highestBefore)rememberDevProgress();
   let attempt=0;
  do{
   run.course=buildLevel(n,run.runSeed,run.reshuffles+attempt*131);
@@ -2827,6 +2879,7 @@ function hideScreens(){
 }
 function bestRunText(){
  const bits=["Highest level reached: "+run.highestLevel+" (endless, it keeps going)."];
+ if(run.excuseBook.size)bits.push("Excuses collected: "+run.excuseBook.size+" of "+REJECT_EXCUSES.length+".");
  if(run.bestRun)bits.push("Best milestone: level "+run.bestRun.level+" in "+clockText(run.bestRun.time)+" with "+run.bestRun.deaths+" deaths.");
  else bits.push("No milestone yet. Clear level 5 and he has to acknowledge you.");
  return bits.join(" ");
@@ -3159,6 +3212,7 @@ function showVerdict(appealBonus){
   run.excuseBook.add(chosen.i);run.gateRejects++;
   if(run.gateRejects>=2&&run.mood==="petty")run.mood="unhinged";
  }
+ rememberDevProgress();
  run.lastVerdict={accepted:v.accepted,excuse,rightCount:c.rightCount,total:c.total,
   markedRight:c.markedRight,falseWrong:c.falseWrong,falseRight:c.falseRight,
   level:c.level,deaths:c.deaths,coins:c.coins,slips:c.slips,slams:c.slams,
@@ -3202,7 +3256,7 @@ function showMilestone(){
  const isBest=!run.bestRun||milestoneRun.level>run.bestRun.level||
   (milestoneRun.level===run.bestRun.level&&(milestoneRun.time<run.bestRun.time||
    (milestoneRun.time===run.bestRun.time&&milestoneRun.deaths<run.bestRun.deaths)));
- if(isBest)run.bestRun=milestoneRun;
+ if(isBest){run.bestRun=milestoneRun;rememberDevProgress()}
  const appealNote=run.appealUsed?" Your Appeal has been refilled. He is furious about that too.":"";
  if(run.appealUsed)run.appealUsed=false;
  byId("milestoneTitle").textContent="LEVEL "+run.level+" CLEARED";
@@ -3352,8 +3406,8 @@ function syncPrefButtons(){
   el.textContent=label+(val?"ON":"OFF");
  });
 }
-function flipSound(){run.sound=!run.sound;if(!run.sound)silenceSounds();syncPrefButtons();if(run.sound)sounds.click()}
-function flipInvert(){run.inverted=!run.inverted;syncPrefButtons();sounds.click();
+function flipSound(){run.sound=!run.sound;rememberDevProgress();if(!run.sound)silenceSounds();syncPrefButtons();if(run.sound)sounds.click()}
+function flipInvert(){run.inverted=!run.inverted;rememberDevProgress();syncPrefButtons();sounds.click();
  if(run.mode==="play")setTaunt(run.inverted?"Inverted controls. Your funeral.":"Normal controls. Coward's choice, but fine.")}
 byId("btnSoundHome").addEventListener("click",flipSound);
 byId("btnSoundPause").addEventListener("click",flipSound);
