@@ -836,6 +836,33 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 let levelRng=Math.random;
 const seededRand=(a,b)=>a+levelRng()*(b-a);
 function shuffleSeeded(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(levelRng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function signBoardW(text){return Math.max(118,text.length*9+28)}
+function signBoxes(sg){
+ const w=signBoardW(sg.text),base=sg.y||540;
+ return[{x:sg.x-w/2,y:base-96,w,h:40},{x:sg.x-3,y:base-58,w:6,h:58}];
+}
+function boxesHit(a,b,pad,padY){const py=padY===undefined?pad:padY;return a.x<b.x+b.w+pad&&a.x+a.w+pad>b.x&&a.y<b.y+b.h+py&&a.y+a.h+py>b.y}
+function signObstacles(L){
+ const obs=[];
+ for(const cp of L.checkpoints)obs.push({x:cp-4,y:448,w:46,h:92});
+ for(const f of L.fakeCps)obs.push({x:f.x-4,y:448,w:46,h:92});
+ obs.push({x:L.gate-4,y:318,w:80,h:222});
+ if(L.fakeGate)obs.push({x:L.fakeGate.x-4,y:340,w:80,h:200});
+ for(const pt of L.portals)obs.push({x:pt.x-42,y:pt.y-142,w:84,h:142});
+ for(const sp of L.spikes)obs.push({x:sp.x,y:sp.y,w:sp.w,h:sp.h,plat:true});
+ for(const d of L.delayed)obs.push({x:d.x,y:(d.y||540)-30,w:d.w,h:30,plat:true});
+ for(const h of L.hidden)obs.push({x:h.x,y:(h.y||540)-30,w:h.w,h:30,plat:true});
+ for(const lz of L.lasers)obs.push({x:lz.x-8,y:lz.y,w:16,h:lz.len});
+ for(const sw of L.saws){
+  const mx=Math.abs(sw.dx||0)+sw.r,my=Math.abs(sw.dy||0)+sw.r;
+  obs.push({x:sw.x-mx,y:sw.y-my,w:2*mx,h:2*my});
+ }
+ for(const pl of L.plats){
+  const mx=Math.abs(pl.dx||0),my=Math.abs(pl.dy||0);
+  obs.push({x:pl.x-mx,y:pl.y-my,w:pl.w+2*mx,h:pl.h+2*my,plat:true});
+ }
+ return obs;
+}
 function levelShape(n){
  const d=n-1;
  return{
@@ -1617,6 +1644,25 @@ function buildLevel(n,seed,shuffle){
  L.signs.push({x:width*2/3,text:"ACT 3: HE IS AWAKE"});
  L.fakeGate={x:gate-660,state:0,t:0,alpha:1};
  L.signs=L.signs.filter(sg=>sg.x>200&&sg.x<gate-320&&(sg.keep||(groundAt(sg.x)&&!inReserved(sg.x,20))));
+ const signObs=signObstacles(L),placedSigns=[];
+ for(const sg of L.signs){
+  const home=L.reserved.find(r=>sg.x>r.x&&sg.x<r.x+r.w);
+  const raised=sg.y&&sg.y<540;
+  const shifts=raised?[0,-110,110,-220,220]:[0,180,-180,270,-270,360,-360,450,-450];
+  for(const shift of shifts){
+   const cx=sg.x+shift;
+   if(cx<=200||cx>=gate-320)continue;
+   if(shift!==0){
+    if(raised){if(home&&(cx<home.x+70||cx>home.x+home.w-70))continue}
+    else if(!groundAt(cx)||(inReserved(cx,20)&&!(home&&cx>home.x+60&&cx<home.x+home.w-60)))continue;
+   }
+   const boxes=signBoxes({x:cx,y:sg.y,text:sg.text});
+   if(boxes.some(box=>signObs.some(o=>boxesHit(box,o,12,o.plat?0:12))))continue;
+   if(placedSigns.some(o=>boxes.some(box=>signBoxes(o).some(ob=>boxesHit(box,ob,12)))))continue;
+   sg.x=cx;placedSigns.push(sg);break;
+  }
+ }
+ L.signs=placedSigns;
  for(const pt of L.portals){
   for(const spot of[{x:pt.x,y:pt.y},{x:pt.dx,y:pt.dy+46}]){
    L.spikes=L.spikes.filter(sp=>Math.abs(sp.x+sp.w/2-spot.x)>165||Math.abs(sp.y+22-spot.y)>90);
@@ -1739,6 +1785,14 @@ function levelIsFair(L){
  for(const z of L.blind)
   if(z.x<L.spawn+600||z.x+z.w>L.gate-600)issues.push("blind zone at spawn/gate");
  if(L.fakeGate&&L.fakeGate.x>L.gate-300)issues.push("fake gate too close");
+ const signObs=signObstacles(L);
+ L.signs.forEach((sg,i)=>{
+  const boxes=signBoxes(sg);
+  if(boxes.some(box=>signObs.some(o=>boxesHit(box,o,11,o.plat?0:11))))
+   issues.push("sign board overlaps flag/gate/portal/platform/hazard");
+  if(L.signs.some((o,j)=>j>i&&boxes.some(box=>signBoxes(o).some(ob=>boxesHit(box,ob,11)))))
+   issues.push("sign boards overlap");
+ });
  return issues;
 }
 function loadLevel(n,opts){
@@ -2229,7 +2283,6 @@ function drawFrame(){
   for(let ax=z.x+30+((t*140*z.dir)%54+54)%54;ax<z.x+z.w-10;ax+=54)
    ctx.fillText(z.dir>0?"»»":"««",ax,532);
  }
- for(const sg of L.signs)if(near(sg.x-170,340,(sg.y||540)-115,125))drawSign(sg);
  for(const f of L.fakeCps)if(near(f.x-70,140,440,110))drawFakeCheckpoint(f,t);
  if(L.fakeGate&&L.fakeGate.state<2&&near(L.fakeGate.x-80,220,340,210))drawFakeGate(L.fakeGate,t);
  for(const h of L.hidden)if(near(h.x,h.w,(h.y||540)-45,55))drawHiddenSpikes(h,t);
@@ -2252,6 +2305,7 @@ function drawFrame(){
  for(const k of L.slams)if(near(k.x-70,140,k.y-10,Math.max(80,k.targetY-k.y)))drawSlam(k,t);
  for(const pad of L.pads)if(near(pad.x-40,80,pad.y-50,60))drawPad(pad,t);
  for(const v of L.vines)if(near(v.x-24,v.w+48,v.y,v.h))drawVine(v,t);
+ for(const sg of L.signs)if(near(sg.x-signBoardW(sg.text)/2-10,signBoardW(sg.text)+20,(sg.y||540)-115,125))drawSign(sg);
  for(const r of run.rings){
   const k=r.t/.45;
   ctx.save();ctx.globalAlpha=(1-k)*.95;
@@ -2297,10 +2351,13 @@ function drawFrame(){
 function drawSign(sg){
  ctx.save();ctx.translate(sg.x,sg.y||540);
  ctx.fillStyle="#3a2405";ctx.fillRect(-3,-58,6,58);
- const w=Math.max(118,sg.text.length*8.4+22);
+ ctx.font="900 12.5px Archivo,sans-serif";
+ const tw=ctx.measureText(sg.text).width;
+ const w=Math.min(signBoardW(sg.text),Math.max(118,tw+26));
+ if(tw>w-18)ctx.font="900 "+(12.5*(w-18)/tw)+"px Archivo,sans-serif";
  ctx.fillStyle="#241257";roundRect(-w/2,-96,w,40,8);ctx.fill();
  ctx.strokeStyle="#ffc93c";ctx.lineWidth=2.5;roundRect(-w/2,-96,w,40,8);ctx.stroke();
- ctx.fillStyle="#ffe9a8";ctx.font="900 12.5px Archivo,sans-serif";
+ ctx.fillStyle="#ffe9a8";
  ctx.textAlign="center";ctx.textBaseline="middle";
  ctx.fillText(sg.text,0,-76);
  ctx.restore();
