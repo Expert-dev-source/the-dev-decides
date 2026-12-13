@@ -248,6 +248,38 @@ h1.home-title{font-size:clamp(32px,8vw,48px);margin:8px 0 2px}
 .howto-group b{color:var(--gold)}
 .pause-stats{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:13px;text-align:center;background:#0d0626;border:1px solid #341a7a;border-radius:12px;padding:10px;margin:0 0 12px;line-height:1.7}
 .pause-stats b{color:var(--cyan)}
+
+#gameShell{position:relative}
+#touchPad{position:absolute;inset:0;display:none;padding:0;background:none;border:0;z-index:8;pointer-events:none;--pad-scale:1;--pad-opacity:.9}
+body.playing #touchPad,body.hud-editing #touchPad{display:block}
+.pad-btn{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;opacity:var(--pad-opacity);border-radius:20px;min-height:0}
+.pad-btn:active,.pad-btn.is-held{transform:translate(-50%,calc(-50% + 3px))}
+.pad-btn.move-btn{width:calc(clamp(62px,19vw,80px)*var(--pad-scale));height:calc(clamp(66px,18vw,82px)*var(--pad-scale));font-size:calc(24px*var(--pad-scale))}
+#btnJump{flex:none;width:calc(clamp(104px,29vw,132px)*var(--pad-scale));height:calc(clamp(66px,18vw,82px)*var(--pad-scale));font-size:calc(19px*var(--pad-scale))}
+#btnReset{flex:none;width:calc(clamp(56px,15vw,68px)*var(--pad-scale));height:calc(clamp(52px,14vw,64px)*var(--pad-scale));font-size:calc(14px*var(--pad-scale));border-radius:16px}
+.pad-gap{display:none}
+#keysLine{position:absolute;left:50%;bottom:calc(8px + var(--bottom-pad));transform:translateX(-50%);background:rgba(10,4,30,.72);border:1px solid #341a7a;border-radius:999px;padding:6px 14px;white-space:nowrap;pointer-events:none}
+.home-tools{flex-wrap:wrap}
+.home-tools button{flex:1 1 30%}
+body.hud-editing #playHud{visibility:hidden}
+body.hud-editing #gameCanvas{filter:brightness(.55) saturate(.75)}
+body.hud-editing .pad-btn{outline:2px dashed var(--cyan);outline-offset:3px;cursor:grab;touch-action:none}
+body.hud-editing .pad-btn:active{transform:translate(-50%,-50%);cursor:grabbing}
+body.hud-editing .pad-btn.pad-dragging{outline-color:var(--gold);box-shadow:0 0 0 4px rgba(255,201,60,.35),0 10px 28px rgba(0,0,0,.55)}
+#hudEditor{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(94vw,430px);z-index:30;background:linear-gradient(180deg,rgba(44,23,104,.97),rgba(18,8,46,.97));border:2px solid #4a2bb0;border-radius:20px;padding:14px 16px;box-shadow:0 22px 55px rgba(0,0,0,.65)}
+#hudEditor[hidden]{display:none}
+.hud-editor-title{font-family:"Archivo Black",sans-serif;font-size:19px;text-align:center;letter-spacing:.03em}
+.hud-editor-hint{text-align:center;color:var(--faded);font-weight:700;font-size:13px;line-height:1.45;margin:5px 0 12px}
+.hud-editor-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-weight:900;font-size:12px;letter-spacing:.07em}
+.hud-editor-row label{flex:0 0 74px}
+.hud-editor-row output{flex:0 0 46px;text-align:right;font-family:"JetBrains Mono",monospace;color:var(--cyan)}
+.hud-editor-row input[type=range]{flex:1;min-width:0;height:34px;accent-color:var(--pink);cursor:pointer}
+.hud-editor-btns{display:flex;gap:10px;margin-top:12px}
+.hud-editor-btns button{flex:1;min-height:50px;border-radius:14px;font-family:"Archivo Black",sans-serif;font-size:15px}
+#btnHudReset{background:#1a0d45;border:2px solid #4a2bb0;color:var(--paper)}
+#btnHudDone{background:linear-gradient(180deg,#ff6bb0,var(--pink));border:0;color:#fff;box-shadow:0 5px 0 #8f0f4c}
+.hud-editor-btns button:active{transform:translateY(2px)}
+@media(max-width:380px){.pad-btn.move-btn{width:calc(clamp(60px,19vw,80px)*var(--pad-scale))}#btnJump{width:calc(clamp(100px,29vw,132px)*var(--pad-scale))}}
 </style>
 </head>
 <body class="widget-on">
@@ -279,6 +311,7 @@ h1.home-title{font-size:clamp(32px,8vw,48px);margin:8px 0 2px}
             <div class="howto-groups">
               <section class="howto-group"><h3><span class="howto-icon">◀▶</span>MOVE · CLIMB · DROP</h3><ul>
                 <li>◀ ▶ or A/D move. <b>JUMP</b> or Space jumps; tap again mid-air for a <b>double jump</b>, one per landing. RST / R resets.</li>
+                <li><b>EDIT CONTROLS</b> on home or pause: drag ◀ ▶ JUMP and RST anywhere, set size and opacity. Saved on this device.</li>
                 <li>Levels go <b>up and down</b>, not just right: switchback climb towers, drop shafts, high roads and low roads. <b>The climbing rolls fresh every run</b>: how many towers, where they stand, how tall they are, which side they start on and what traps live on each floor. No two climbs alike. Fall from a climb and you land lower and re-climb. Bounce pads launch you; vines slow your fall and recharge your double jump.</li>
                 <li>Endless levels, longer and taller every level. Trap deaths respawn at checkpoints. <b>Fail his gate and you restart the whole level.</b></li>
               </ul></section>
@@ -322,6 +355,7 @@ h1.home-title{font-size:clamp(32px,8vw,48px);margin:8px 0 2px}
             <button id="btnShareHome">↗ SHARE</button>
             <button id="btnExcuses">✎ EXCUSES</button>
             <button id="btnRanks">♛ RANKS</button>
+            <button id="btnEditHome">✥ EDIT CONTROLS</button>
           </div>
           <div class="levels-head"><h2>LEVELS REACHED</h2><span>Endless. Only his mood.</span></div>
           <div class="level-grid" id="levelGrid"></div>
@@ -350,6 +384,7 @@ h1.home-title{font-size:clamp(32px,8vw,48px);margin:8px 0 2px}
           <button class="pref-btn" id="btnSoundPause" aria-pressed="true">SOUND: ON</button>
           <button class="pref-btn" id="btnInvertPause" aria-pressed="false">INVERTED: OFF</button>
         </div>
+        <button class="rage-btn ghost-btn" id="btnEditPause">✥ EDIT CONTROLS</button>
         <button class="rage-btn ghost-btn" id="btnQuit">QUIT TO HOME (COWARD)</button>
       </div></div>
     </section>
@@ -434,10 +469,17 @@ h1.home-title{font-size:clamp(32px,8vw,48px);margin:8px 0 2px}
   <nav id="touchPad" aria-label="Touch controls">
     <button class="pad-btn move-btn" id="btnLeft" aria-label="Move left">◀</button>
     <button class="pad-btn move-btn" id="btnRight" aria-label="Move right">▶</button>
-    <div class="pad-gap"><span id="keysLine">A/D or ←/→ move · Space jump, again mid-air = double jump · R reset · P pause · Watch for the key shadow</span></div>
+    <span id="keysLine">A/D or ←/→ move · Space jump, again mid-air = double jump · R reset · P pause · Watch for the key shadow</span>
     <button class="pad-btn" id="btnReset">RST</button>
     <button class="pad-btn" id="btnJump" aria-label="Jump. Tap again mid-air for a double jump">JUMP ×2</button>
   </nav>
+  <div id="hudEditor" hidden role="dialog" aria-label="Edit touch controls">
+    <div class="hud-editor-title">EDIT CONTROLS</div>
+    <p class="hud-editor-hint">Drag ◀ ▶ JUMP and RST to where your thumbs want them.</p>
+    <div class="hud-editor-row"><label for="padSizeRange">SIZE</label><input id="padSizeRange" type="range" min="70" max="140" step="5" value="100"><output id="padSizeVal">100%</output></div>
+    <div class="hud-editor-row"><label for="padOpacityRange">OPACITY</label><input id="padOpacityRange" type="range" min="35" max="100" step="5" value="90"><output id="padOpacityVal">90%</output></div>
+    <div class="hud-editor-btns"><button id="btnHudReset">RESET</button><button id="btnHudDone">DONE</button></div>
+  </div>
 </div>
 
 <script src="https://widgetflow.co/widget.min.js" data-widget-id="68e6e0489066" async></script>
@@ -713,6 +755,42 @@ freezeAll(TAUNTS);freezeAll(DEATH_TAUNTS);freezeAll(SLAM_TAUNTS);
 freezeAll(BANANA_TAUNTS);freezeAll(RESTART_TAUNTS);freezeAll(BETWEEN_LINES);
 freezeAll(GATE_OPENERS);freezeAll(LEVEL_NAMES);freezeAll(BIOMES);
 freezeAll(TROLL_PORTAL_TAUNTS);freezeAll(BLIND_TAUNTS);
+
+const padBtnIds={left:"btnLeft",right:"btnRight",jump:"btnJump",reset:"btnReset"};
+function freshPadLayout(){
+ return{left:[.12,.895],right:[.385,.895],jump:[.82,.895],reset:[.82,.765],scale:1,opacity:.9};
+}
+function cleanPadLayout(raw){
+ const out=freshPadLayout();
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+ for(const k of Object.keys(padBtnIds)){
+  const v=raw[k];
+  if(Array.isArray(v)&&v.length===2&&Number.isFinite(v[0])&&Number.isFinite(v[1]))
+   out[k]=[clamp(v[0],.03,.97),clamp(v[1],.05,.97)];
+ }
+ if(Number.isFinite(raw.scale))out.scale=clamp(raw.scale,.7,1.4);
+ if(Number.isFinite(raw.opacity))out.opacity=clamp(raw.opacity,.35,1);
+ return out;
+}
+let padLayout=freshPadLayout();
+let hudEditing=false,hudEditReturn="screenHome";
+const padDrags=new Map();
+function paintPadLayout(){
+ const pad=byId("touchPad");
+ pad.style.setProperty("--pad-scale",padLayout.scale);
+ pad.style.setProperty("--pad-opacity",padLayout.opacity);
+ const shell=byId("gameShell").getBoundingClientRect();
+ for(const k of Object.keys(padBtnIds)){
+  const el=byId(padBtnIds[k]);
+  const halfX=shell.width>0?Math.min(.45,(el.offsetWidth/2+4)/shell.width):0;
+  const halfY=shell.height>0?Math.min(.45,(el.offsetHeight/2+4)/shell.height):0;
+  el.style.left=(clamp(padLayout[k][0],halfX,1-halfX)*100)+"%";
+  el.style.top=(clamp(padLayout[k][1],halfY,1-halfY)*100)+"%";
+ }
+ const sizeRange=byId("padSizeRange"),opacityRange=byId("padOpacityRange");
+ if(sizeRange){sizeRange.value=Math.round(padLayout.scale*100);byId("padSizeVal").textContent=Math.round(padLayout.scale*100)+"%"}
+ if(opacityRange){opacityRange.value=Math.round(padLayout.opacity*100);byId("padOpacityVal").textContent=Math.round(padLayout.opacity*100)+"%"}
+}
 const devMemoryKey="the-dev-decides:memory:v1";
 const devMemoryLevelCap=1000;
 function rememberDevProgress(){
@@ -724,7 +802,8 @@ function rememberDevProgress(){
    excuseBook:[...run.excuseBook].filter(i=>Number.isInteger(i)&&i>=0&&i<REJECT_EXCUSES.length).sort((a,b)=>a-b),
    sound:run.sound===true,
    inverted:run.inverted===true,
-   bestRun:run.bestRun?{level:run.bestRun.level,time:run.bestRun.time,deaths:run.bestRun.deaths}:null
+   bestRun:run.bestRun?{level:run.bestRun.level,time:run.bestRun.time,deaths:run.bestRun.deaths}:null,
+   padLayout:JSON.parse(JSON.stringify(padLayout))
   }));
  }catch(e){}
 }
@@ -752,6 +831,7 @@ function recallDevProgress(){
   }
  }
  run.excuseBook=excuses;
+ padLayout=cleanPadLayout(saved.padLayout);
  if(typeof saved.sound==="boolean")run.sound=saved.sound;
  if(typeof saved.inverted==="boolean")run.inverted=saved.inverted;
  const best=saved.bestRun;
@@ -763,6 +843,7 @@ function recallDevProgress(){
  }
 }
 recallDevProgress();
+paintPadLayout();
 const sealBox=(()=>{
  const salt=Math.floor(Math.random()*0xffffffff)>>>0;
  let sealed=null;
@@ -2253,7 +2334,7 @@ function fitCanvas(){
  dpr=Math.min(2,window.devicePixelRatio||1);
  canvas.width=Math.round(stageW*dpr);canvas.height=Math.round(stageH*dpr);
 }
-window.addEventListener("resize",fitCanvas);
+window.addEventListener("resize",()=>{fitCanvas();paintPadLayout()});
 if(window.ResizeObserver)new ResizeObserver(()=>fitCanvas()).observe(byId("stageWrap"));
 function stageSize(){
  let scale=stageH/560,viewW=stageW/scale,viewH=560;
@@ -2797,6 +2878,7 @@ function syncHud(){
  syncWidget();
 }
 function widgetShouldShow(){
+ if(hudEditing)return false;
  return run.mode==="title"||(run.mode==="verdict"&&run.lastVerdict&&!run.lastVerdict.accepted);
 }
 function widgetDomNodes(){
@@ -2815,6 +2897,7 @@ function syncPad(){
  if(pauseBtn.hidden===pauseVisible)pauseBtn.hidden=!pauseVisible;
  if(document.body.classList.contains("playing")===playing)return playing;
  document.body.classList.toggle("playing",playing);
+ paintPadLayout();
  if(!playing){
   heldKeys.left=heldKeys.right=heldKeys.jump=false;
   document.querySelectorAll(".pad-btn.is-held").forEach(el=>el.classList.remove("is-held"));
@@ -3321,6 +3404,10 @@ async function shareGame(kind,btn){
 function pressJump(){if(run.mode==="play"&&runner.stun<=0){heldKeys.jump=true;runner.jumpBuffer=.13}}
 const keyBinds={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
 window.addEventListener("keydown",e=>{
+ if(hudEditing){
+  if(e.code==="Escape"&&!e.repeat)closeHudEditor();
+  return;
+ }
   if(e.code==="Escape"||e.code==="KeyP"){
   if((run.mode==="play"||run.mode==="pause")&&!e.repeat)togglePause();
   return;
@@ -3366,8 +3453,8 @@ window.addEventListener("keyup",e=>{
 });
 function bindPadButton(id,on,off){
  const el=byId(id);
- const start=e=>{e.preventDefault();el.classList.add("is-held");on()};
- const end=e=>{e.preventDefault();el.classList.remove("is-held");off&&off()};
+ const start=e=>{if(hudEditing||run.mode!=="play")return;e.preventDefault();el.classList.add("is-held");on()};
+ const end=e=>{if(hudEditing)return;e.preventDefault();el.classList.remove("is-held");off&&off()};
  el.addEventListener("pointerdown",start);
  el.addEventListener("pointerup",end);
  el.addEventListener("pointerleave",end);
@@ -3377,7 +3464,79 @@ function bindPadButton(id,on,off){
 bindPadButton("btnLeft",()=>heldKeys.left=true,()=>heldKeys.left=false);
 bindPadButton("btnRight",()=>heldKeys.right=true,()=>heldKeys.right=false);
 bindPadButton("btnJump",pressJump,()=>heldKeys.jump=false);
-byId("btnReset").addEventListener("click",()=>{if(run.mode==="play")killRunner("reset")});
+byId("btnReset").addEventListener("click",()=>{if(!hudEditing&&run.mode==="play")killRunner("reset")});
+
+function openHudEditor(fromScreen){
+ if(hudEditing)return;
+ sounds.click();
+ hudEditing=true;hudEditReturn=fromScreen;
+ heldKeys.left=heldKeys.right=heldKeys.jump=false;
+ document.querySelectorAll(".pad-btn.is-held").forEach(el=>el.classList.remove("is-held"));
+ document.body.classList.add("hud-editing");
+ document.querySelectorAll(".dev-screen").forEach(o=>o.classList.remove("is-open"));
+ byId("hudEditor").hidden=false;
+ paintPadLayout();syncWidget();
+ focusById("btnHudDone");
+}
+function closeHudEditor(){
+ if(!hudEditing)return;
+ sounds.click();
+ hudEditing=false;padDrags.clear();
+ document.body.classList.remove("hud-editing");
+ document.querySelectorAll(".pad-btn.pad-dragging").forEach(el=>el.classList.remove("pad-dragging"));
+ byId("hudEditor").hidden=true;
+ heldKeys.left=heldKeys.right=heldKeys.jump=false;
+ rememberDevProgress();paintPadLayout();
+ showScreen(hudEditReturn);
+}
+byId("btnEditHome").addEventListener("click",()=>openHudEditor("screenHome"));
+byId("btnEditPause").addEventListener("click",()=>openHudEditor("screenPause"));
+byId("btnHudDone").addEventListener("click",closeHudEditor);
+byId("btnHudReset").addEventListener("click",()=>{
+ padLayout=freshPadLayout();paintPadLayout();rememberDevProgress();sounds.click();
+});
+byId("padSizeRange").addEventListener("input",e=>{
+ padLayout.scale=clamp(Number(e.target.value)/100,.7,1.4);
+ paintPadLayout();rememberDevProgress();
+});
+byId("padOpacityRange").addEventListener("input",e=>{
+ padLayout.opacity=clamp(Number(e.target.value)/100,.35,1);
+ paintPadLayout();rememberDevProgress();
+});
+for(const padKey of Object.keys(padBtnIds)){
+ const el=byId(padBtnIds[padKey]);
+ el.addEventListener("pointerdown",e=>{
+  if(!hudEditing)return;
+  e.preventDefault();e.stopPropagation();
+  const r=el.getBoundingClientRect();
+  padDrags.set(e.pointerId,{key:padKey,dx:e.clientX-(r.left+r.width/2),dy:e.clientY-(r.top+r.height/2)});
+  el.classList.add("pad-dragging");
+  try{el.setPointerCapture(e.pointerId)}catch(err){}
+ });
+ el.addEventListener("pointermove",e=>{
+  const drag=padDrags.get(e.pointerId);
+  if(!hudEditing||!drag||drag.key!==padKey)return;
+  e.preventDefault();
+  const shell=byId("gameShell").getBoundingClientRect();
+  const halfX=Math.min(.45,(el.offsetWidth/2+4)/shell.width);
+  const halfY=Math.min(.45,(el.offsetHeight/2+4)/shell.height);
+  padLayout[padKey]=[
+   clamp((e.clientX-drag.dx-shell.left)/shell.width,halfX,1-halfX),
+   clamp((e.clientY-drag.dy-shell.top)/shell.height,halfY,1-halfY)
+  ];
+  paintPadLayout();
+ });
+ const dropDrag=e=>{
+  const drag=padDrags.get(e.pointerId);
+  if(!drag||drag.key!==padKey)return;
+  padDrags.delete(e.pointerId);
+  el.classList.remove("pad-dragging");
+  if(hudEditing){e.preventDefault();rememberDevProgress();paintPadLayout()}
+ };
+ el.addEventListener("pointerup",dropDrag);
+ el.addEventListener("pointercancel",dropDrag);
+ el.addEventListener("click",e=>{if(hudEditing){e.preventDefault();e.stopPropagation()}},true);
+}
 function pauseGame(silent){
  if(run.mode!=="play")return;
  silenceSounds();run.mode="pause";syncHud();showScreen("screenPause");
